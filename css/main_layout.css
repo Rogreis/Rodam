@@ -56,8 +56,8 @@ body {
 .trackCombo {
     position: relative;
     display: inline-block;
-    width: 200px;
-    /* Adjust as needed */
+    width: calc(9ch + 24px);
+    /* max ref: 999:99-99 */
 }
 
 .trackCombo-input-wrapper {
