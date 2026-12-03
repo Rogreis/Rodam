@@ -791,6 +791,52 @@ async def check_semantic_resources_endpoint():
         return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
 
 
+@app.post("/upload")
+@app.post("/upload/")
+async def legacy_upload_endpoint(request: Request):
+    """
+    Backward-compatible endpoint for older frontends that still POST to /upload.
+    Reuses the semantic resource processing flow.
+    """
+    try:
+        content_type = (request.headers.get("content-type") or "").lower()
+        payload_keys = []
+
+        if "application/json" in content_type:
+            try:
+                payload = await request.json()
+                if isinstance(payload, dict):
+                    payload_keys = list(payload.keys())
+            except Exception:
+                payload_keys = []
+        elif "multipart/form-data" in content_type or "application/x-www-form-urlencoded" in content_type:
+            try:
+                form_data = await request.form()
+                payload_keys = list(form_data.keys())
+            except Exception:
+                payload_keys = []
+
+        logger.warning(f"Legacy /upload endpoint called. content-type={content_type}, keys={payload_keys}")
+
+        from helpers.github_requests import GitHubRequests
+        downloader = GitHubRequests()
+        success, errors = downloader.check_semantic_files()
+
+        if success:
+            return {"status": "success"}
+
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "message": "; ".join(errors) if errors else "Processing failed"
+            }
+        )
+    except Exception as e:
+        logger.error(f"Error in legacy upload endpoint: {e}")
+        return JSONResponse(status_code=500, content={"status": "error", "message": str(e)})
+
+
 # --- Endpoints ---
 
 @app.get("/")
